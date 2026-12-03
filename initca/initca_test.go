@@ -2,10 +2,17 @@ package initca
 
 import (
 	"bytes"
+	"crypto"
 	"crypto/ecdsa"
+	"crypto/elliptic"
 	"crypto/mldsa"
+	"crypto/rand"
 	"crypto/rsa"
 	"crypto/x509"
+	"crypto/x509/pkix"
+	"errors"
+	"io"
+	"math/big"
 	"os"
 	"strings"
 	"testing"
@@ -400,6 +407,90 @@ func TestRenewMismatch(t *testing.T) {
 	_, err := RenewFromPEM(testECDSACAFile, testRSACAKeyFile)
 	if err == nil {
 		t.Fatal("Fail to detect cert/key mismatch")
+	}
+}
+
+// partialKeySigner is a crypto.Signer that reports a fixed public key. Its
+// Sign always fails: RenewFromSigner must reject it at the key-match guard
+// before any signing happens.
+type partialKeySigner struct {
+	pub crypto.PublicKey
+}
+
+func (s partialKeySigner) Public() crypto.PublicKey { return s.pub }
+
+func (s partialKeySigner) Sign(io.Reader, []byte, crypto.SignerOpts) ([]byte, error) {
+	return nil, errors.New("partialKeySigner cannot sign")
+}
+
+func selfSignedCA(t *testing.T, pub crypto.PublicKey, priv crypto.Signer) *x509.Certificate {
+	t.Helper()
+	tpl := &x509.Certificate{
+		SerialNumber:          big.NewInt(1),
+		Subject:               pkix.Name{CommonName: "test CA"},
+		NotBefore:             time.Now().Add(-time.Hour),
+		NotAfter:              time.Now().Add(time.Hour),
+		IsCA:                  true,
+		BasicConstraintsValid: true,
+		KeyUsage:              x509.KeyUsageCertSign,
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tpl, tpl, pub, priv)
+	if err != nil {
+		t.Fatalf("could not create test CA: %v", err)
+	}
+	cert, err := x509.ParseCertificate(der)
+	if err != nil {
+		t.Fatalf("could not parse test CA: %v", err)
+	}
+	return cert
+}
+
+// TestRenewFromSignerRSAExponentMismatch checks that a signer whose RSA
+// public key shares the CA's modulus but has a different exponent is
+// rejected. Comparing N alone would let it through.
+func TestRenewFromSignerRSAExponentMismatch(t *testing.T) {
+	priv, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ca := selfSignedCA(t, &priv.PublicKey, priv)
+
+	if _, err := RenewFromSigner(ca, priv); err != nil {
+		t.Fatalf("control renewal with the CA key failed: %v", err)
+	}
+
+	fake := partialKeySigner{pub: &rsa.PublicKey{N: priv.PublicKey.N, E: priv.PublicKey.E + 2}}
+	_, err = RenewFromSigner(ca, fake)
+	if err == nil {
+		t.Fatal("RenewFromSigner accepted an RSA key with the same N but a different E")
+	}
+	if !strings.Contains(err.Error(), `"code":2300`) {
+		t.Fatalf("error = %v, want a KeyMismatch (2300)", err)
+	}
+}
+
+// TestRenewFromSignerECDSANegatedPoint checks that a signer whose ECDSA
+// public key is the negation of the CA's point is rejected. -P shares X
+// with P, so comparing X alone would let it through.
+func TestRenewFromSignerECDSANegatedPoint(t *testing.T) {
+	priv, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ca := selfSignedCA(t, &priv.PublicKey, priv)
+
+	if _, err := RenewFromSigner(ca, priv); err != nil {
+		t.Fatalf("control renewal with the CA key failed: %v", err)
+	}
+
+	negY := new(big.Int).Sub(priv.PublicKey.Curve.Params().P, priv.PublicKey.Y)
+	fake := partialKeySigner{pub: &ecdsa.PublicKey{Curve: priv.PublicKey.Curve, X: priv.PublicKey.X, Y: negY}}
+	_, err = RenewFromSigner(ca, fake)
+	if err == nil {
+		t.Fatal("RenewFromSigner accepted an ECDSA key with the same X but negated Y")
+	}
+	if !strings.Contains(err.Error(), `"code":2300`) {
+		t.Fatalf("error = %v, want a KeyMismatch (2300)", err)
 	}
 }
 
