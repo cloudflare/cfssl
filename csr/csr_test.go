@@ -1047,3 +1047,68 @@ func TestDelegationCSR(t *testing.T) {
 		t.Fatal("generated csr has no extension")
 	}
 }
+
+// TestDelegationCSRWithCA tests that a request combining a CA config with
+// delegation keeps the CA basicConstraints extension alongside the
+// delegation extension.
+func TestDelegationCSRWithCA(t *testing.T) {
+	var cr = &CertificateRequest{
+		CN: "Test Common Name",
+		Names: []Name{
+			{
+				C:  "US",
+				ST: "California",
+				L:  "San Francisco",
+				O:  "CloudFlare, Inc.",
+				OU: "Systems Engineering",
+			},
+		},
+		CA: &CAConfig{
+			PathLength: 2,
+		},
+		DelegationEnabled: true,
+		Hosts:             []string{"cloudflare.com", "www.cloudflare.com"},
+		KeyRequest:        NewKeyRequest(),
+	}
+	csrBytes, _, err := ParseRequest(cr)
+	if err != nil {
+		t.Fatal("could not generate csr")
+	}
+	unPem, _ := pem.Decode(csrBytes)
+	if unPem == nil {
+		t.Fatal("Failed to decode pem")
+	}
+	res, err := x509.ParseCertificateRequest(unPem.Bytes)
+	if err != nil {
+		t.Fatalf("spat out nonsense as a csr: %v", err)
+	}
+	var bc *pkix.Extension
+	foundDelegation := false
+	for i := range res.Extensions {
+		if res.Extensions[i].Id.Equal(asn1.ObjectIdentifier{2, 5, 29, 19}) {
+			bc = &res.Extensions[i]
+		}
+		if res.Extensions[i].Id.Equal(helpers.DelegationUsage) {
+			foundDelegation = true
+		}
+	}
+	if bc == nil {
+		t.Fatal("generated csr lost the CA basicConstraints extension")
+	}
+	if !bc.Critical {
+		t.Fatal("basicConstraints extension is not critical")
+	}
+	var constraints BasicConstraints
+	if _, err := asn1.Unmarshal(bc.Value, &constraints); err != nil {
+		t.Fatalf("could not unmarshal basicConstraints: %v", err)
+	}
+	if !constraints.IsCA {
+		t.Fatal("basicConstraints does not assert IsCA")
+	}
+	if constraints.MaxPathLen != 2 {
+		t.Fatalf("basicConstraints pathlen = %d, want 2", constraints.MaxPathLen)
+	}
+	if !foundDelegation {
+		t.Fatal("generated csr has no delegation extension")
+	}
+}
