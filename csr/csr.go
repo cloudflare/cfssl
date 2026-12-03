@@ -531,7 +531,7 @@ func GenerateDER(priv crypto.Signer, req *CertificateRequest) (csr []byte, err e
 	}
 
 	if req.DelegationEnabled {
-		tpl.ExtraExtensions = append(tpl.Extensions, helpers.DelegationExtension)
+		tpl.ExtraExtensions = append(tpl.ExtraExtensions, helpers.DelegationExtension)
 	}
 
 	if req.Extensions != nil {
