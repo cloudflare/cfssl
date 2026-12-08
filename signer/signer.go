@@ -161,7 +161,7 @@ func DefaultSigAlgo(priv crypto.Signer) x509.SignatureAlgorithm {
 		case keySize >= 2048:
 			return x509.SHA256WithRSA
 		default:
-			return x509.SHA1WithRSA
+			return x509.SHA256WithRSA
 		}
 	case *ecdsa.PublicKey:
 		switch pub.Curve {
@@ -172,7 +172,7 @@ func DefaultSigAlgo(priv crypto.Signer) x509.SignatureAlgorithm {
 		case elliptic.P521():
 			return x509.ECDSAWithSHA512
 		default:
-			return x509.ECDSAWithSHA1
+			return x509.ECDSAWithSHA256
 		}
 	case ed25519.PublicKey:
 		return x509.PureEd25519
