@@ -351,3 +351,21 @@ func TestFillTemplateClassicalKeyUsageUnchanged(t *testing.T) {
 		}
 	}
 }
+
+func TestDefaultSigAlgoNoSHA1(t *testing.T) {
+	smallRSA, err := rsa.GenerateKey(rand.Reader, 1024)
+	if err != nil {
+		t.Fatalf("GenerateKey failed: %v", err)
+	}
+	if got := DefaultSigAlgo(smallRSA); got != x509.SHA256WithRSA {
+		t.Errorf("DefaultSigAlgo(1024-bit RSA) = %v, want %v", got, x509.SHA256WithRSA)
+	}
+
+	p224, err := ecdsa.GenerateKey(elliptic.P224(), rand.Reader)
+	if err != nil {
+		return
+	}
+	if got := DefaultSigAlgo(p224); got == x509.ECDSAWithSHA1 {
+		t.Errorf("DefaultSigAlgo(P-224) selected SHA-1")
+	}
+}
