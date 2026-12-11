@@ -97,10 +97,6 @@ func (h *Handler) Handle(w http.ResponseWriter, r *http.Request) error {
 		return errors.NewBadRequestString("Serial number is required but not provided")
 	}
 
-	if len(req.AKI) == 0 {
-		return errors.NewBadRequestString("Authority key identifier is required but not provided")
-	}
-
 	if _, present := ocsp.StatusCode[req.Status]; !present {
 		return errors.NewBadRequestString("Invalid certificate status")
 	}
@@ -136,6 +132,11 @@ func (h *Handler) Handle(w http.ResponseWriter, r *http.Request) error {
 
 	if serialBigInt.Cmp(cert.SerialNumber) != 0 {
 		return errors.NewBadRequestString("Serial key of request and certificate do not match")
+	}
+
+	if req.AKI == "" && !(len(cert.AuthorityKeyId) == 0 && cert.IsCA &&
+		bytes.Equal(cert.RawIssuer, cert.RawSubject) && cert.CheckSignatureFrom(cert) == nil) {
+		return errors.NewBadRequestString("Authority key identifier is required but not provided")
 	}
 
 	aki, err := hex.DecodeString(req.AKI)
