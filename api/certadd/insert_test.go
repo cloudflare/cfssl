@@ -2,6 +2,7 @@ package certadd
 
 import (
 	"bytes"
+	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/x509"
@@ -205,6 +206,57 @@ func TestInsertValidCertificate(t *testing.T) {
 	if parsedOcsp.Status != stdocsp.Good {
 		t.Fatal("Expected OCSP response status to be ", stdocsp.Good,
 			" but found ", parsedOcsp.Status)
+	}
+}
+
+func TestInsertSelfSignedCAWithoutAKI(t *testing.T) {
+	dbAccessor, err := prepDB()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	pub, key, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	template := &x509.Certificate{
+		SerialNumber:          big.NewInt(1),
+		Subject:               pkix.Name{CommonName: "root"},
+		NotAfter:              time.Now().UTC().Truncate(time.Second).Add(time.Hour),
+		IsCA:                  true,
+		BasicConstraintsValid: true,
+		KeyUsage:              x509.KeyUsageCertSign,
+	}
+	der, err := x509.CreateCertificate(rand.Reader, template, template, pub, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cert, err := x509.ParseCertificate(der)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cert.AuthorityKeyId) != 0 || len(cert.SubjectKeyId) == 0 {
+		t.Fatal("expected a root certificate with an SKI and no AKI")
+	}
+
+	serial := cert.SerialNumber.String()
+	pemBytes := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
+	resp, body := makeRequest(t, dbAccessor, nil, map[string]interface{}{
+		"serial_number": serial,
+		"status":        "good",
+		"pem":           string(pemBytes),
+		"expiry":        cert.NotAfter.Format(time.RFC3339),
+	})
+	if resp.StatusCode != http.StatusOK {
+		t.Fatal("Expected HTTP OK, got", resp.StatusCode, string(body))
+	}
+
+	records, err := dbAccessor.GetCertificate(serial, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(records) != 1 || records[0].PEM != string(pemBytes) {
+		t.Fatalf("expected the root to be stored with an empty AKI, got %d matching records", len(records))
 	}
 }
 
