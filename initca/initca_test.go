@@ -2,10 +2,17 @@ package initca
 
 import (
 	"bytes"
+	"crypto"
 	"crypto/ecdsa"
+	"crypto/elliptic"
 	"crypto/mldsa"
+	"crypto/rand"
 	"crypto/rsa"
 	"crypto/x509"
+	"crypto/x509/pkix"
+	"errors"
+	"io"
+	"math/big"
 	"os"
 	"strings"
 	"testing"
@@ -13,6 +20,7 @@ import (
 
 	"github.com/cloudflare/cfssl/config"
 	"github.com/cloudflare/cfssl/csr"
+	cferr "github.com/cloudflare/cfssl/errors"
 	"github.com/cloudflare/cfssl/helpers"
 	"github.com/cloudflare/cfssl/signer"
 	"github.com/cloudflare/cfssl/signer/local"
@@ -505,5 +513,67 @@ func TestRenew(t *testing.T) {
 
 	if !bytes.Equal(newCert.RawIssuer, cert.RawIssuer) {
 		t.Fatal("Update returned a certificate with different issuer info")
+	}
+}
+
+// publicOnlySigner reports a public key and cannot sign.
+type publicOnlySigner struct{ pub crypto.PublicKey }
+
+func (s publicOnlySigner) Public() crypto.PublicKey { return s.pub }
+
+func (s publicOnlySigner) Sign(io.Reader, []byte, crypto.SignerOpts) ([]byte, error) {
+	return nil, errors.New("publicOnlySigner cannot sign")
+}
+
+func TestRenewPartialPublicKeyMatch(t *testing.T) {
+	rsaKey, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ecdsaKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The negation of a point has the same X coordinate.
+	negatedY := new(big.Int).Sub(elliptic.P256().Params().P, ecdsaKey.Y)
+
+	tests := []struct {
+		name  string
+		key   crypto.Signer
+		other crypto.PublicKey
+	}{
+		{"RSA with another exponent", rsaKey, &rsa.PublicKey{N: rsaKey.N, E: 3}},
+		{"ECDSA with the negated point", ecdsaKey, &ecdsa.PublicKey{Curve: elliptic.P256(), X: ecdsaKey.X, Y: negatedY}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			template := &x509.Certificate{
+				SerialNumber:          big.NewInt(1),
+				Subject:               pkix.Name{CommonName: "test CA"},
+				NotBefore:             time.Now(),
+				NotAfter:              time.Now().Add(time.Hour),
+				IsCA:                  true,
+				BasicConstraintsValid: true,
+			}
+			der, err := x509.CreateCertificate(rand.Reader, template, template, test.key.Public(), test.key)
+			if err != nil {
+				t.Fatal(err)
+			}
+			ca, err := x509.ParseCertificate(der)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if _, err := RenewFromSigner(ca, test.key); err != nil {
+				t.Fatalf("renewal with the matching key failed: %v", err)
+			}
+
+			_, err = RenewFromSigner(ca, publicOnlySigner{test.other})
+			var cfsslErr *cferr.Error
+			want := int(cferr.PrivateKeyError) + int(cferr.KeyMismatch)
+			if !errors.As(err, &cfsslErr) || cfsslErr.ErrorCode != want {
+				t.Fatalf("expected a key mismatch error, got %v", err)
+			}
+		})
 	}
 }
