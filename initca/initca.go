@@ -229,7 +229,7 @@ func RenewFromSigner(ca *x509.Certificate, priv crypto.Signer) ([]byte, error) {
 		if rsaPublicKey, ok = priv.Public().(*rsa.PublicKey); !ok {
 			return nil, cferr.New(cferr.PrivateKeyError, cferr.KeyMismatch)
 		}
-		if ca.PublicKey.(*rsa.PublicKey).N.Cmp(rsaPublicKey.N) != 0 {
+		if !ca.PublicKey.(*rsa.PublicKey).Equal(rsaPublicKey) {
 			return nil, cferr.New(cferr.PrivateKeyError, cferr.KeyMismatch)
 		}
 	case ca.PublicKeyAlgorithm == x509.ECDSA:
@@ -238,7 +238,7 @@ func RenewFromSigner(ca *x509.Certificate, priv crypto.Signer) ([]byte, error) {
 		if ecdsaPublicKey, ok = priv.Public().(*ecdsa.PublicKey); !ok {
 			return nil, cferr.New(cferr.PrivateKeyError, cferr.KeyMismatch)
 		}
-		if ca.PublicKey.(*ecdsa.PublicKey).X.Cmp(ecdsaPublicKey.X) != 0 {
+		if !ca.PublicKey.(*ecdsa.PublicKey).Equal(ecdsaPublicKey) {
 			return nil, cferr.New(cferr.PrivateKeyError, cferr.KeyMismatch)
 		}
 	case ca.PublicKeyAlgorithm == x509.Ed25519:
