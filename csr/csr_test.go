@@ -1047,3 +1047,16 @@ func TestDelegationCSR(t *testing.T) {
 		t.Fatal("generated csr has no extension")
 	}
 }
+
+func TestOIDFromString(t *testing.T) {
+	for _, s := range []string{"0.39", "1.39", "2.40", "2.999", "2.5.4.3"} {
+		if _, err := OIDFromString(s); err != nil {
+			t.Errorf("OIDFromString(%q) error: %v", s, err)
+		}
+	}
+	for _, s := range []string{"1", "3.1", "0.40", "1.40", "-1.2", "1.-2"} {
+		if oid, err := OIDFromString(s); err == nil {
+			t.Errorf("OIDFromString(%q) = %v, want error", s, oid)
+		}
+	}
+}
