@@ -155,7 +155,7 @@ func (oid OID) MarshalJSON() ([]byte, error) {
 }
 
 func parseObjectIdentifier(oidString string) (oid asn1.ObjectIdentifier, err error) {
-	validOID, err := regexp.MatchString("\\d(\\.\\d+)*", oidString)
+	validOID, err := regexp.MatchString("^\\d+(\\.\\d+)+$", oidString)
 	if err != nil {
 		return
 	}
@@ -171,6 +171,14 @@ func parseObjectIdentifier(oidString string) (oid asn1.ObjectIdentifier, err err
 		if err != nil {
 			return
 		}
+	}
+
+	// The first arc is 0, 1 or 2, and the second arc is at most 39
+	// when the first arc is 0 or 1. encoding/asn1 refuses to encode
+	// anything else, so reject it here instead of at signing time.
+	if oid[0] > 2 || (oid[0] < 2 && oid[1] > 39) {
+		err = errors.New("Invalid OID")
+		return nil, err
 	}
 	return
 }

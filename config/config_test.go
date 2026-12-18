@@ -621,3 +621,19 @@ func TestDontWantCopyExtension(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestParseObjectIdentifier(t *testing.T) {
+	valid := []string{"1.2", "0.39", "1.39", "2.40", "2.999", "2.5.29.19", "1.2.840.113549"}
+	for _, s := range valid {
+		if _, err := parseObjectIdentifier(s); err != nil {
+			t.Errorf("parseObjectIdentifier(%q) returned error: %v", s, err)
+		}
+	}
+
+	invalid := []string{"", "1", "3.1", "10.2", "0.40", "1.40", "1..2", "1.2.", ".1.2", "a.1.2", "1.2a"}
+	for _, s := range invalid {
+		if oid, err := parseObjectIdentifier(s); err == nil {
+			t.Errorf("parseObjectIdentifier(%q) = %v, want error", s, oid)
+		}
+	}
+}

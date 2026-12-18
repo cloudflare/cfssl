@@ -198,15 +198,21 @@ func appendIf(s string, a *[]string) {
 func OIDFromString(s string) (asn1.ObjectIdentifier, error) {
 	var oid []int
 	parts := strings.Split(s, ".")
-	if len(parts) < 1 {
+	if len(parts) < 2 {
 		return oid, fmt.Errorf("invalid OID string: %s", s)
 	}
 	for _, p := range parts {
 		i, err := strconv.Atoi(p)
-		if err != nil {
+		if err != nil || i < 0 {
 			return nil, fmt.Errorf("invalid OID part %s", p)
 		}
 		oid = append(oid, i)
+	}
+	// The first arc is 0, 1 or 2, and the second arc is at most 39
+	// when the first arc is 0 or 1. encoding/asn1 refuses to encode
+	// anything else, so reject it here instead of at signing time.
+	if oid[0] > 2 || (oid[0] < 2 && oid[1] > 39) {
+		return nil, fmt.Errorf("invalid OID string: %s", s)
 	}
 	return oid, nil
 }
