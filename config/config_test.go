@@ -621,3 +621,16 @@ func TestDontWantCopyExtension(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestLoadConfigRejectsNonPositiveExpiryAndNegativeBackdate(t *testing.T) {
+	cases := map[string]string{
+		"negative expiry":   `{"signing":{"default":{"usages":["server auth"],"expiry":"-1h"}}}`,
+		"zero expiry":       `{"signing":{"default":{"usages":["server auth"],"expiry":"0s"}}}`,
+		"negative backdate": `{"signing":{"default":{"usages":["server auth"],"expiry":"720h","backdate":"-1h"}}}`,
+	}
+	for name, cfg := range cases {
+		if _, err := LoadConfig([]byte(cfg)); err == nil {
+			t.Errorf("%s: expected LoadConfig to reject the profile, got no error", name)
+		}
+	}
+}
