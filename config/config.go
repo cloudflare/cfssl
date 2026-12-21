@@ -205,6 +205,10 @@ func (p *SigningProfile) populate(cfg *Config) error {
 		if err != nil {
 			return cferr.Wrap(cferr.PolicyError, cferr.InvalidPolicy, err)
 		}
+		if dur <= 0 {
+			return cferr.Wrap(cferr.PolicyError, cferr.InvalidPolicy,
+				errors.New("expiry must be positive"))
+		}
 
 		log.Debugf("expiry is valid")
 		p.Expiry = dur
@@ -213,6 +217,10 @@ func (p *SigningProfile) populate(cfg *Config) error {
 			dur, err = time.ParseDuration(p.BackdateString)
 			if err != nil {
 				return cferr.Wrap(cferr.PolicyError, cferr.InvalidPolicy, err)
+			}
+			if dur < 0 {
+				return cferr.Wrap(cferr.PolicyError, cferr.InvalidPolicy,
+					errors.New("backdate must not be negative"))
 			}
 
 			p.Backdate = dur
