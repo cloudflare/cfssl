@@ -3,6 +3,7 @@ package transport
 import (
 	"crypto/tls"
 	"net"
+	"sync/atomic"
 	"time"
 
 	"github.com/cloudflare/cfssl/log"
@@ -12,6 +13,10 @@ import (
 type Listener struct {
 	*Transport
 	net.Listener
+
+	// config is used for new connections. AutoUpdate replaces it when
+	// the certificate is reissued.
+	config atomic.Pointer[tls.Config]
 }
 
 // Listen sets up a new server. If an error is returned, it means
@@ -24,7 +29,13 @@ func Listen(address string, tr *Transport) (*Listener, error) {
 		return nil, err
 	}
 
-	l.Listener, err = tls.Listen("tcp", address, config)
+	l.config.Store(config)
+
+	l.Listener, err = tls.Listen("tcp", address, &tls.Config{
+		GetConfigForClient: func(*tls.ClientHelloInfo) (*tls.Config, error) {
+			return l.config.Load(), nil
+		},
+	})
 	return l, err
 }
 
@@ -98,16 +109,10 @@ func (l *Listener) AutoUpdate(certUpdates chan<- time.Time, errChan chan<- error
 			if errChan != nil {
 				errChan <- err
 			}
-		}
-
-		address := l.Listener.Addr().String()
-		lnet := l.Listener.Addr().Network()
-		l.Listener, err = tls.Listen(lnet, address, config)
-		if err != nil {
-			log.Debugf("immediately after getting a new certificate, the Transport is reporting errors: %v", err)
-			if errChan != nil {
-				errChan <- err
-			}
+		} else {
+			// New connections use the new certificate; the listening
+			// socket and existing connections are left alone.
+			l.config.Store(config)
 		}
 
 		log.Debug("listener: auto update of certificate complete")
