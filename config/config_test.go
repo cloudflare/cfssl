@@ -298,6 +298,16 @@ func TestInvalidProfile(t *testing.T) {
 	}
 }
 
+func TestProfileWithUnknownUsage(t *testing.T) {
+	p := &SigningProfile{
+		Usage:  []string{"digital signature", "wiretapping"},
+		Expiry: expiry,
+	}
+	if p.validProfile(false) {
+		t.Fatal("profile with an unknown usage accepted as valid")
+	}
+}
+
 func TestRemoteProfiles(t *testing.T) {
 	var validRemoteProfile = &SigningProfile{
 		RemoteName:   "localhost",

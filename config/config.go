@@ -528,8 +528,8 @@ func (p *SigningProfile) validProfile(isDefault bool) bool {
 			if len(p.Usage) == 0 {
 				log.Debugf("invalid local profile: no usages specified")
 				return false
-			} else if _, _, unk := p.Usages(); len(unk) == len(p.Usage) {
-				log.Debugf("invalid local profile: no valid usages")
+			} else if _, _, unk := p.Usages(); len(unk) > 0 {
+				log.Debugf("invalid local profile: unknown usages %v", unk)
 				return false
 			}
 		} else {
