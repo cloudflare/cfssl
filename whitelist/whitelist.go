@@ -116,7 +116,7 @@ func (wl *Basic) MarshalJSON() ([]byte, error) {
 // UnmarshalJSON implements the json.Unmarshaler interface for host
 // whitelists, taking a comma-separated string of hosts.
 func (wl *Basic) UnmarshalJSON(in []byte) error {
-	if in[0] != '"' || in[len(in)-1] != '"' {
+	if len(in) < 2 || in[0] != '"' || in[len(in)-1] != '"' {
 		return errors.New("whitelist: invalid whitelist")
 	}
 
@@ -142,7 +142,7 @@ func (wl *Basic) UnmarshalJSON(in []byte) error {
 			wl.whitelist = nil
 			return errors.New("whitelist: invalid IP address " + addr)
 		}
-		wl.whitelist[addr] = true
+		wl.whitelist[ip.String()] = true
 	}
 
 	return nil

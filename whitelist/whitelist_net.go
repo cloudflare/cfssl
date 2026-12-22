@@ -109,7 +109,7 @@ func (wl *BasicNet) MarshalJSON() ([]byte, error) {
 // UnmarshalJSON implements the json.Unmarshaler interface for network
 // whitelists, taking a comma-separated string of networks.
 func (wl *BasicNet) UnmarshalJSON(in []byte) error {
-	if in[0] != '"' || in[len(in)-1] != '"' {
+	if len(in) < 2 || in[0] != '"' || in[len(in)-1] != '"' {
 		return errors.New("whitelist: invalid whitelist")
 	}
 
@@ -123,17 +123,19 @@ func (wl *BasicNet) UnmarshalJSON(in []byte) error {
 	var err error
 	netString := strings.TrimSpace(string(in[1 : len(in)-1]))
 	nets := strings.Split(netString, ",")
-	wl.whitelist = make([]*net.IPNet, len(nets))
+	wl.whitelist = make([]*net.IPNet, 0, len(nets))
 	for i := range nets {
 		addr := strings.TrimSpace(nets[i])
 		if addr == "" {
 			continue
 		}
-		_, wl.whitelist[i], err = net.ParseCIDR(addr)
+		var ipNet *net.IPNet
+		_, ipNet, err = net.ParseCIDR(addr)
 		if err != nil {
 			wl.whitelist = nil
 			return err
 		}
+		wl.whitelist = append(wl.whitelist, ipNet)
 	}
 
 	return nil
