@@ -592,6 +592,9 @@ func SignerAlgo(priv crypto.Signer) x509.SignatureAlgorithm {
 
 // LoadClientCertificate load key/certificate from pem files
 func LoadClientCertificate(certFile string, keyFile string) (*tls.Certificate, error) {
+	if (certFile == "") != (keyFile == "") {
+		return nil, errors.New("client certificate and key files must be provided together")
+	}
 	if certFile != "" && keyFile != "" {
 		cert, err := tls.LoadX509KeyPair(certFile, keyFile)
 		if err != nil {
