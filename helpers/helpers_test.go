@@ -549,12 +549,12 @@ func TestClientCertParams(t *testing.T) {
 		t.Fatal("Certificate atempted to loaded with missing key and cert")
 	}
 	cert, err = LoadClientCertificate(clientCertFile, "")
-	if err != nil || cert != nil {
-		t.Fatal("Certificate atempted to loaded with missing key")
+	if err == nil || cert != nil {
+		t.Fatal("lone client certificate file should generate error")
 	}
 	cert, err = LoadClientCertificate("", clientKeyFile)
-	if err != nil || cert != nil {
-		t.Fatal("Certificate atempted to loaded with missing cert")
+	if err == nil || cert != nil {
+		t.Fatal("lone client key file should generate error")
 	}
 
 	cert, err = LoadClientCertificate(clientCertFile, clientKeyFile)
