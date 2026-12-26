@@ -230,7 +230,6 @@ func (cg *CertGeneratorHandler) Handle(w http.ResponseWriter, r *http.Request) e
 	log.Info("request for CSR")
 
 	req := new(genSignRequest)
-	req.Request = csr.New()
 
 	body, err := io.ReadAll(r.Body)
 	if err != nil {

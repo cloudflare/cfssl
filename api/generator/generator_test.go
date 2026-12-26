@@ -77,6 +77,46 @@ func TestGeneratorRESTfulVerbs(t *testing.T) {
 	}
 }
 
+func TestNewCertGeneratorHandlerRejectsMissingRequest(t *testing.T) {
+	expiry := 1 * time.Minute
+	policy := &config.Signing{
+		Profiles: map[string]*config.SigningProfile{
+			"signature": {
+				Usage:  []string{"digital signature"},
+				Expiry: expiry,
+			},
+		},
+		Default: &config.SigningProfile{
+			Usage:                        []string{"cert sign", "crl sign"},
+			ExpiryString:                 "43800h",
+			Expiry:                       expiry,
+			CAConstraint:                 config.CAConstraint{IsCA: true},
+			ClientProvidesSerialNumbers: true,
+		},
+	}
+	s, err := local.NewSignerFromFile(testCaFile, testCaKeyFile, policy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := NewCertGeneratorHandlerFromSigner(CSRValidate, s)
+	ts := httptest.NewServer(handler)
+	defer ts.Close()
+
+	body := bytes.NewBufferString(`{"CN":"cloudflare.com","hosts":["cloudflare.com"]}`)
+	req, err := http.NewRequest("POST", ts.URL, body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("expected 400 for missing request section, got %s", resp.Status)
+	}
+}
+
 func TestCSRValidate(t *testing.T) {
 	req := &csr.CertificateRequest{
 		Names: []csr.Name{
