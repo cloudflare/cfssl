@@ -207,6 +207,14 @@ func (s *Signer) sign(template *x509.Certificate, lintErrLevel lint.LintStatus, 
 		initRoot = true
 	}
 
+	// Go's x509.CreateCertificate omits the AKI when the subject matches the
+	// parent, even if the keys differ. Set it explicitly for certificates
+	// issued by an existing CA so a child that shares its issuer's DN still
+	// points at the CA's key identifier.
+	if !initRoot && len(template.AuthorityKeyId) == 0 && len(s.ca.SubjectKeyId) > 0 {
+		template.AuthorityKeyId = s.ca.SubjectKeyId
+	}
+
 	if err := s.lint(*template, lintErrLevel, lintRegistry); err != nil {
 		return nil, err
 	}

@@ -251,6 +251,60 @@ func TestSign(t *testing.T) {
 	}
 }
 
+func TestSignWithSameSubjectAsCAHasAuthorityKeyID(t *testing.T) {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	ski := []byte{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20}
+	caTemplate := &x509.Certificate{
+		SerialNumber:          big.NewInt(1),
+		Subject:               pkix.Name{CommonName: "same-subject"},
+		NotBefore:             now.Add(-time.Minute),
+		NotAfter:              now.Add(time.Hour),
+		KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageCRLSign,
+		BasicConstraintsValid: true,
+		IsCA:                  true,
+		SubjectKeyId:          ski,
+	}
+	caDER, err := x509.CreateCertificate(rand.Reader, caTemplate, caTemplate, key.Public(), key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	caCert, err := x509.ParseCertificate(caDER)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := NewSigner(key, caCert, signer.DefaultSigAlgo(key), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	g := &csr.Generator{Validator: func(*csr.CertificateRequest) error { return nil }}
+	csrPEM, _, err := g.ProcessRequest(&csr.CertificateRequest{
+		CN:         "same-subject",
+		KeyRequest: &csr.KeyRequest{A: "ecdsa", S: 256},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	certPEM, err := s.Sign(signer.SignRequest{Request: string(csrPEM)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cert, err := helpers.ParseCertificatePEM(certPEM)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cert.AuthorityKeyId) == 0 {
+		t.Fatal("signed certificate has an empty AuthorityKeyId")
+	}
+	if !bytes.Equal(cert.AuthorityKeyId, caCert.SubjectKeyId) {
+		t.Fatalf("AuthorityKeyId = %x, want %x", cert.AuthorityKeyId, caCert.SubjectKeyId)
+	}
+}
+
 func TestCertificate(t *testing.T) {
 	s, err := NewSignerFromFile("testdata/ca.pem", "testdata/ca_key.pem", nil)
 	if err != nil {
