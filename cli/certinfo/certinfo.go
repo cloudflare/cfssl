@@ -2,10 +2,12 @@
 package certinfo
 
 import (
+	"crypto/ecdsa"
 	"crypto/x509"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math/big"
 
 	"github.com/cloudflare/cfssl/certdb/dbconf"
 	"github.com/cloudflare/cfssl/certdb/sql"
@@ -96,7 +98,7 @@ func certinfoMain(args []string, c cli.Config) (err error) {
 	if cert != nil {
 		b, err = json.MarshalIndent(cert, "", "  ")
 	} else if csr != nil {
-		b, err = json.MarshalIndent(csr, "", "  ")
+		b, err = marshalCSR(csr)
 	}
 
 	if err != nil {
@@ -105,6 +107,44 @@ func certinfoMain(args []string, c cli.Config) (err error) {
 
 	fmt.Println(string(b))
 	return
+}
+
+type curveJSON struct {
+	P, N, B, Gx, Gy *big.Int
+	BitSize         int
+	Name            string
+}
+
+type csrJSON struct {
+	*x509.CertificateRequest
+	PublicKey any
+}
+
+func publicKeyJSON(key any) any {
+	pub, ok := key.(*ecdsa.PublicKey)
+	if !ok {
+		return key
+	}
+	params := pub.Curve.Params()
+	return struct {
+		Curve curveJSON
+		X     *big.Int
+		Y     *big.Int
+	}{
+		Curve: curveJSON{
+			P: params.P, N: params.N, B: params.B, Gx: params.Gx, Gy: params.Gy,
+			BitSize: params.BitSize, Name: params.Name,
+		},
+		X: pub.X,
+		Y: pub.Y,
+	}
+}
+
+func marshalCSR(csr *x509.CertificateRequest) ([]byte, error) {
+	return json.MarshalIndent(&csrJSON{
+		CertificateRequest: csr,
+		PublicKey:          publicKeyJSON(csr.PublicKey),
+	}, "", "  ")
 }
 
 // Command assembles the definition of Command 'certinfo'
