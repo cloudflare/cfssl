@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"errors"
 	"math/big"
 	"os"
 	"strconv"
@@ -27,6 +28,9 @@ func NewCRLFromFile(serialList, issuerFile, keyFile []byte, expiryTime string) (
 	expiryInt, err := strconv.ParseInt(expiryTime, 0, 32)
 	if err != nil {
 		return nil, err
+	}
+	if expiryInt < 0 {
+		return nil, errors.New("crl expiry must not be negative")
 	}
 	newDurationFromInt := time.Duration(expiryInt) * time.Second
 	newExpiryTime := time.Now().Add(newDurationFromInt)
@@ -77,6 +81,10 @@ func NewCRLFromFile(serialList, issuerFile, keyFile []byte, expiryTime string) (
 // NewCRLFromDB takes in a list of CertificateRecords, as well as the issuing certificate
 // of the CRL, and the private key. This function is then used to parse the records and generate a CRL
 func NewCRLFromDB(certs []certdb.CertificateRecord, issuerCert *x509.Certificate, key crypto.Signer, expiryTime time.Duration) ([]byte, error) {
+	if expiryTime <= 0 {
+		return nil, errors.New("crl expiry must be positive")
+	}
+
 	var revokedCerts []pkix.RevokedCertificate
 
 	newExpiryTime := time.Now().Add(expiryTime)

@@ -4,6 +4,7 @@ import (
 	"crypto/x509"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/cloudflare/cfssl/csr"
 	"github.com/cloudflare/cfssl/helpers"
@@ -125,5 +126,43 @@ func TestNewCRLFromFileMLDSA(t *testing.T) {
 				t.Fatalf("checking CRL signature: %v", err)
 			}
 		})
+	}
+}
+
+func TestNewCRLFromFileNegativeExpiry(t *testing.T) {
+	tryTwoKeyBytes, err := os.ReadFile(tryTwoKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tryTwoCertBytes, err := os.ReadFile(tryTwoCert)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := NewCRLFromFile([]byte("1\n"), tryTwoCertBytes, tryTwoKeyBytes, "-60"); err == nil {
+		t.Fatal("expected error for negative expiry, got nil")
+	}
+}
+
+func TestNewCRLFromDBNonPositiveExpiry(t *testing.T) {
+	tryTwoKeyBytes, err := os.ReadFile(tryTwoKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tryTwoCertBytes, err := os.ReadFile(tryTwoCert)
+	if err != nil {
+		t.Fatal(err)
+	}
+	issuer, err := helpers.ParseCertificatePEM(tryTwoCertBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, err := helpers.ParsePrivateKeyPEM(tryTwoKeyBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, expiry := range []time.Duration{0, -time.Hour} {
+		if _, err := NewCRLFromDB(nil, issuer, key, expiry); err == nil {
+			t.Fatalf("expected error for expiry %v, got nil", expiry)
+		}
 	}
 }
