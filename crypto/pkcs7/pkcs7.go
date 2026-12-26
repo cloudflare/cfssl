@@ -60,8 +60,8 @@ type signedData struct {
 	Version          int
 	DigestAlgorithms asn1.RawValue
 	ContentInfo      asn1.RawValue
-	Certificates     asn1.RawValue `asn1:"optional" asn1:"tag:0"`
-	Crls             asn1.RawValue `asn1:"optional"`
+	Certificates     asn1.RawValue `asn1:"optional,set,tag:0"`
+	Crls             asn1.RawValue `asn1:"optional,set,tag:1"`
 	SignerInfos      asn1.RawValue
 }
 
