@@ -18,7 +18,7 @@ import (
 // NoBundlerMessage is used to alert the user that the server does not have a bundler initialized.
 const NoBundlerMessage = `This request requires a bundler, but one is not initialized for the API server.`
 
-// A Handler accepts requests with a hostname and certficate
+// A Handler accepts requests with a hostname and certificate
 // parameter (which should be PEM-encoded) and returns a new signed
 // certificate. It includes upstream servers indexed by their
 // profile name.

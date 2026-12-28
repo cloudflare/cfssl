@@ -11,7 +11,7 @@ import (
 )
 
 // NewHandler generates a new Handler using the certificate
-// authority private key and certficate to sign certificates. If remote
+// authority private key and certificate to sign certificates. If remote
 // is not an empty string, the handler will send signature requests to
 // the CFSSL instance contained in remote by default.
 func NewHandler(caFile, caKeyFile string, policy *config.Signing) (http.Handler, error) {
@@ -31,7 +31,7 @@ func NewHandler(caFile, caKeyFile string, policy *config.Signing) (http.Handler,
 }
 
 // NewAuthHandler generates a new AuthHandler using the certificate
-// authority private key and certficate to sign certificates. If remote
+// authority private key and certificate to sign certificates. If remote
 // is not an empty string, the handler will send signature requests to
 // the CFSSL instance contained in remote by default.
 func NewAuthHandler(caFile, caKeyFile string, policy *config.Signing) (http.Handler, error) {

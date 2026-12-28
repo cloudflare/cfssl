@@ -177,7 +177,7 @@ const (
 // The following are OCSP related errors, and should be
 // specified with OCSPError
 const (
-	// IssuerMismatch ocurs when the certificate in the OCSP signing
+	// IssuerMismatch occurs when the certificate in the OCSP signing
 	// request was not issued by the CA that this responder responds for.
 	IssuerMismatch Reason = 100 * (iota + 1) // 81XX
 
@@ -205,10 +205,10 @@ const (
 
 // Certificate persistence related errors specified with CertStoreError
 const (
-	// InsertionFailed occurs when a SQL insert query failes to complete.
+	// InsertionFailed occurs when a SQL insert query fails to complete.
 	InsertionFailed = 100 * (iota + 1)
 	// RecordNotFound occurs when a SQL query targeting on one unique
-	// record failes to update the specified row in the table.
+	// record fails to update the specified row in the table.
 	RecordNotFound
 )
 

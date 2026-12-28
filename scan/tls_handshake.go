@@ -343,7 +343,7 @@ func sigAlgsScan(addr, hostname string) (grade Grade, output Output, err error) 
 	return
 }
 
-// certSigAlgScan returns the server certificate with various sigature and hash algorithms in the ClientHello
+// certSigAlgScan returns the server certificate with various signature and hash algorithms in the ClientHello
 func certSigAlgsScan(addr, hostname string) (grade Grade, output Output, err error) {
 	var certSigAlgs = make(map[string]string)
 	for _, sigAlg := range tls.AllSignatureAndHashAlgorithms {

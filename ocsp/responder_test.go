@@ -242,7 +242,7 @@ func TestSqliteTrivial(t *testing.T) {
 	accessor := sql.NewAccessor(db)
 
 	// Populate the DB with the OCSPRecord, and check
-	// that Response() handles the request appropiately.
+	// that Response() handles the request appropriately.
 	ocsp := certdb.OCSPRecord{
 		AKI:    hex.EncodeToString(req.IssuerKeyHash),
 		Body:   "Test OCSP",

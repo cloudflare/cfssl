@@ -187,7 +187,7 @@ func NewSuccessResponse(result interface{}) Response {
 	}
 }
 
-// NewSuccessResponseWithMessage is a shortcut for creating new successul API
+// NewSuccessResponseWithMessage is a shortcut for creating new successful API
 // responses that includes a message.
 func NewSuccessResponseWithMessage(result interface{}, message string, code int) Response {
 	return Response{
