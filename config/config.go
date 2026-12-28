@@ -114,7 +114,7 @@ type SigningProfile struct {
 	Expiry                      time.Duration
 	Backdate                    time.Duration
 	Provider                    auth.Provider
-	PrevProvider                auth.Provider // to suppport key rotation
+	PrevProvider                auth.Provider // to support key rotation
 	RemoteProvider              auth.Provider
 	RemoteServer                string
 	RemoteCAs                   *x509.CertPool

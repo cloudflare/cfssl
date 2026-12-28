@@ -2,7 +2,7 @@
 package ubiquity
 
 // Ubiquity is addressed as selecting the chains that are most likely being accepted for different client systems.
-// To select, we decide to do multi-round filtering from different ranking perpectives.
+// To select, we decide to do multi-round filtering from different ranking perspectives.
 import (
 	"crypto/x509"
 )

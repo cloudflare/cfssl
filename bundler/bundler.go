@@ -878,7 +878,7 @@ func ubiquitousChains(chains [][]*x509.Certificate) [][]*x509.Certificate {
 	return optimalChains(chains)
 }
 
-// diff checkes if two input cert chains are not identical
+// diff checks if two input cert chains are not identical
 func diff(chain1, chain2 []*x509.Certificate) bool {
 	// Check if bundled one is different from the input.
 	diff := false

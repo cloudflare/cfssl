@@ -22,7 +22,7 @@ func SHA1RawPublicKey(cert *x509.Certificate) string {
 	return fmt.Sprintf("%x", sha1.Sum(cert.RawSubjectPublicKeyInfo))
 }
 
-// CertSet is a succint set of x509 certificates which only stores certificates' SHA1 hashes.
+// CertSet is a succinct set of x509 certificates which only stores certificates' SHA1 hashes.
 type CertSet map[string]bool
 
 // Lookup returns whether a certificate is stored in the set.
@@ -98,7 +98,7 @@ func (p *Platform) ParseAndLoad() (ok bool) {
 			log.Error(err)
 			return false
 		}
-		// Best effort parsing the PEMs such that ignore all borken pem,
+		// Best effort parsing the PEMs such that ignore all broken pem,
 		// since some of CA certs have negative serial number which trigger errors.
 		for len(pemBytes) > 0 {
 			var certs []*x509.Certificate
@@ -181,7 +181,7 @@ func UntrustedPlatforms(root *x509.Certificate) []string {
 	return ret
 }
 
-// CrossPlatformUbiquity returns a ubiquity score (presumably relecting the market share in percentage)
+// CrossPlatformUbiquity returns a ubiquity score (presumably reflecting the market share in percentage)
 // based on whether the given chain can be verified with the different platforms' root certificate stores.
 func CrossPlatformUbiquity(chain []*x509.Certificate) int {
 	// There is no root store info, every chain is equal weighted as 0.
@@ -222,7 +222,7 @@ func SHA2Homogeneity(chain []*x509.Certificate) int {
 	return 1
 }
 
-// CompareSHA2Homogeneity compares the chains based on SHA2 homogeneity. Full SHA-2 chain (excluding root) is rated higher that the rest.
+// CompareSHA2Homogeneity compares the chains based on SHA2 homogeneity. Full SHA-2 chain (excluding root) is rated higher than the rest.
 func CompareSHA2Homogeneity(chain1, chain2 []*x509.Certificate) int {
 	w1 := SHA2Homogeneity(chain1)
 	w2 := SHA2Homogeneity(chain2)

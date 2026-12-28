@@ -288,7 +288,7 @@ func TestErrorString(t *testing.T) {
 func TestHTTP(t *testing.T) {
 	err := NewMethodNotAllowed("GET")
 	if err == nil {
-		t.Fatal("New Mathod Check failed")
+		t.Fatal("New Method Check failed")
 	}
 
 	err = NewBadRequest(errors.New("Bad Request"))

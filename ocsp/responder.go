@@ -71,7 +71,7 @@ func (src InMemorySource) Response(request *ocsp.Request) ([]byte, http.Header, 
 	return response, nil, nil
 }
 
-// DBSource represnts a source of OCSP responses backed by the certdb package.
+// DBSource represents a source of OCSP responses backed by the certdb package.
 type DBSource struct {
 	Accessor certdb.Accessor
 }
@@ -166,13 +166,13 @@ func NewSourceFromFile(responseFile string) (Source, error) {
 // NewSourceFromDB reads the given database configuration file
 // and creates a database data source for use with the OCSP responder
 func NewSourceFromDB(DBConfigFile string) (Source, error) {
-	// Load DB from cofiguration file
+	// Load DB from configuration file
 	db, err := dbconf.DBFromConfig(DBConfigFile)
 
 	if err != nil {
 		return nil, err
 	}
-	// Create accesor
+	// Create accessor
 	accessor := sql.NewAccessor(db)
 	src := NewDBSource(accessor)
 

@@ -254,7 +254,7 @@ func SignCertificate(request csr.CertificateRequest, signerCert, signerKey []byt
 		return nil, nil, err
 	}
 
-	// We also need to write the signer's certficate and key to temporary files.
+	// We also need to write the signer's certificate and key to temporary files.
 	tempSignerCertFile, err := createTempFile(signerCert)
 	if err != nil {
 		os.Remove(tempJSONFile)

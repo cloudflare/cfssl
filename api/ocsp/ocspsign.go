@@ -16,7 +16,7 @@ import (
 	"github.com/cloudflare/cfssl/ocsp"
 )
 
-// A Handler accepts requests with a certficate parameter
+// A Handler accepts requests with a certificate parameter
 // (which should be PEM-encoded) and returns a signed ocsp
 // response.
 type Handler struct {

@@ -34,7 +34,7 @@ const (
 	Warning
 	// Good describes host performing the expected state-of-the-art.
 	Good
-	// Skipped descibes the "grade" of a scan that has been skipped.
+	// Skipped describes the "grade" of a scan that has been skipped.
 	Skipped
 )
 

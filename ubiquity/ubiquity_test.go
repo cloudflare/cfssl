@@ -522,7 +522,7 @@ func TestFlagBySHA1DeprecationPolicy(t *testing.T) {
 		Description:     "no more new SHA1 cert",
 		NeverIssueAfter: Jan1st2014,
 	}
-	// chain1 is accepted univerally. It's not flagged because root cert is not subject to SHA1 deprecation.
+	// chain1 is accepted universally. It's not flagged because root cert is not subject to SHA1 deprecation.
 	chain1 := []*x509.Certificate{cert1}
 	if policy1.Flag(chain1) || policy2.Flag(chain1) || policy3.Flag(chain1) || policy4.Flag(chain1) {
 		t.Fatal("Incorrect SHA1 deprecation")

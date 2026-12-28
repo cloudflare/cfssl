@@ -89,7 +89,7 @@ type KeyProvider interface {
 	// certificate associated with this provider.
 	Store() error
 
-	// X509KeyPair returns a tls.Certficate. The returns
+	// X509KeyPair returns a tls.Certificate. The returned
 	// tls.Certificate should have a parsed Leaf certificate.
 	X509KeyPair() (tls.Certificate, error)
 }
