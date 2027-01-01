@@ -216,6 +216,15 @@ func TestHashAlgoString(t *testing.T) {
 	if HashAlgoString(x509.SHA512WithRSA) != "SHA512" {
 		t.Fatal("standin")
 	}
+	if HashAlgoString(x509.SHA256WithRSAPSS) != "SHA256" {
+		t.Fatal("Hash Algorithm String functioning improperly")
+	}
+	if HashAlgoString(x509.SHA384WithRSAPSS) != "SHA384" {
+		t.Fatal("Hash Algorithm String functioning improperly")
+	}
+	if HashAlgoString(x509.SHA512WithRSAPSS) != "SHA512" {
+		t.Fatal("Hash Algorithm String functioning improperly")
+	}
 	if HashAlgoString(x509.DSAWithSHA1) != "SHA1" {
 		t.Fatal("standin")
 	}
@@ -259,6 +268,15 @@ func TestSignatureString(t *testing.T) {
 		t.Fatal("Signature String functioning improperly")
 	}
 	if SignatureString(x509.SHA512WithRSA) != "SHA512WithRSA" {
+		t.Fatal("Signature String functioning improperly")
+	}
+	if SignatureString(x509.SHA256WithRSAPSS) != "SHA256WithRSAPSS" {
+		t.Fatal("Signature String functioning improperly")
+	}
+	if SignatureString(x509.SHA384WithRSAPSS) != "SHA384WithRSAPSS" {
+		t.Fatal("Signature String functioning improperly")
+	}
+	if SignatureString(x509.SHA512WithRSAPSS) != "SHA512WithRSAPSS" {
 		t.Fatal("Signature String functioning improperly")
 	}
 	if SignatureString(x509.DSAWithSHA1) != "DSAWithSHA1" {

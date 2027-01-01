@@ -8,6 +8,8 @@ import (
 	"crypto/x509/pkix"
 	"encoding/pem"
 	"math/big"
+	"net/url"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -146,4 +148,45 @@ func certificateToPEMBlock(cert []byte) (string, error) {
 	}
 
 	return buf.String(), nil
+}
+
+func TestParseCertificateListsEverySANAndPSSSignature(t *testing.T) {
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatalf("could not generate key: %s", err.Error())
+	}
+
+	uri, err := url.Parse("spiffe://example.org/svc")
+	if err != nil {
+		t.Fatalf("could not parse uri: %s", err.Error())
+	}
+
+	template := &x509.Certificate{
+		SerialNumber:       big.NewInt(1),
+		Subject:            pkix.Name{CommonName: "sans"},
+		NotBefore:          time.Now().Add(-time.Minute),
+		NotAfter:           time.Now().Add(time.Hour),
+		SignatureAlgorithm: x509.SHA256WithRSAPSS,
+		DNSNames:           []string{"example.com"},
+		EmailAddresses:     []string{"alice@example.com"},
+		URIs:               []*url.URL{uri},
+	}
+	der, err := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
+	if err != nil {
+		t.Fatalf("could not create certificate: %s", err.Error())
+	}
+	parsed, err := x509.ParseCertificate(der)
+	if err != nil {
+		t.Fatalf("could not parse certificate: %s", err.Error())
+	}
+
+	info := ParseCertificate(parsed)
+
+	if info.SignatureAlgorithm != "SHA256WithRSAPSS" {
+		t.Errorf("expected sigalg SHA256WithRSAPSS, got %q", info.SignatureAlgorithm)
+	}
+	want := []string{"example.com", "alice@example.com", "spiffe://example.org/svc"}
+	if !reflect.DeepEqual(info.SANs, want) {
+		t.Errorf("expected sans %#v, got %#v", want, info.SANs)
+	}
 }
