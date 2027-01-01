@@ -414,6 +414,48 @@ func TestSelfSignedCertificatePEM(t *testing.T) {
 
 }
 
+func TestSelfSignedCertificatePEMChecksIssuer(t *testing.T) {
+	pub, priv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	tests := []struct {
+		name    string
+		issuer  string
+		wantErr bool
+	}{
+		{name: "matching issuer", issuer: "subject.test"},
+		{name: "different issuer", issuer: "different-issuer.test", wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			template := &x509.Certificate{
+				SerialNumber:          big.NewInt(1),
+				Subject:               pkix.Name{CommonName: "subject.test"},
+				NotBefore:             time.Now().Add(-time.Hour),
+				NotAfter:              time.Now().Add(time.Hour),
+				BasicConstraintsValid: true,
+				IsCA:                  true,
+				KeyUsage:              x509.KeyUsageCertSign,
+			}
+			parent := &x509.Certificate{Subject: pkix.Name{CommonName: tt.issuer}}
+			der, err := x509.CreateCertificate(rand.Reader, template, parent, pub, priv)
+			if err != nil {
+				t.Fatal(err)
+			}
+			certPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
+			_, err = ParseSelfSignedCertificatePEM(certPEM)
+			if tt.wantErr && err == nil {
+				t.Fatal("Expected certificate with different issuer and subject to be rejected")
+			}
+			if !tt.wantErr && err != nil {
+				t.Fatalf("Expected matching issuer and subject to be accepted: %v", err)
+			}
+		})
+	}
+}
+
 func TestParsePrivateKeyPEM(t *testing.T) {
 
 	// expected cases
