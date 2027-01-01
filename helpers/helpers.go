@@ -315,6 +315,9 @@ func ParseSelfSignedCertificatePEM(certPEM []byte) (*x509.Certificate, error) {
 		return nil, err
 	}
 
+	if !bytes.Equal(cert.RawSubject, cert.RawIssuer) {
+		return nil, cferr.Wrap(cferr.CertificateError, cferr.VerifyFailed, errors.New("certificate issuer and subject do not match"))
+	}
 	if err := cert.CheckSignature(cert.SignatureAlgorithm, cert.RawTBSCertificate, cert.Signature); err != nil {
 		return nil, cferr.Wrap(cferr.CertificateError, cferr.VerifyFailed, err)
 	}
