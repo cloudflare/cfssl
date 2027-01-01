@@ -84,6 +84,9 @@ func ParseToRawMap(fileName string) (cfg RawMap, err error) {
 			break
 		}
 	}
+	if err == nil {
+		err = scanner.Err()
+	}
 	return
 }
 
