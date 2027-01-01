@@ -92,14 +92,22 @@ func ParseCertificate(cert *x509.Certificate) *Certificate {
 		NotAfter:           cert.NotAfter,
 		Subject:            ParseName(cert.Subject),
 		Issuer:             ParseName(cert.Issuer),
-		SANs:               cert.DNSNames,
 		AKI:                formatKeyID(cert.AuthorityKeyId),
 		SKI:                formatKeyID(cert.SubjectKeyId),
 		SerialNumber:       cert.SerialNumber.String(),
 	}
+	// Every name the certificate carries, not only the DNS and IP ones: cfssl issues certificates with email and URI
+	// SANs itself, and leaving them out made certinfo look like the certificate had none.
+	sans := make([]string, 0, len(cert.DNSNames)+len(cert.IPAddresses)+len(cert.EmailAddresses)+len(cert.URIs))
+	sans = append(sans, cert.DNSNames...)
 	for _, ip := range cert.IPAddresses {
-		c.SANs = append(c.SANs, ip.String())
+		sans = append(sans, ip.String())
 	}
+	sans = append(sans, cert.EmailAddresses...)
+	for _, uri := range cert.URIs {
+		sans = append(sans, uri.String())
+	}
+	c.SANs = sans
 	return c
 }
 

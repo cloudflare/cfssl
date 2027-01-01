@@ -147,6 +147,12 @@ func SignatureString(alg x509.SignatureAlgorithm) string {
 		return "SHA384WithRSA"
 	case x509.SHA512WithRSA:
 		return "SHA512WithRSA"
+	case x509.SHA256WithRSAPSS:
+		return "SHA256WithRSAPSS"
+	case x509.SHA384WithRSAPSS:
+		return "SHA384WithRSAPSS"
+	case x509.SHA512WithRSAPSS:
+		return "SHA512WithRSAPSS"
 	case x509.DSAWithSHA1:
 		return "DSAWithSHA1"
 	case x509.DSAWithSHA256:
@@ -187,6 +193,12 @@ func HashAlgoString(alg x509.SignatureAlgorithm) string {
 	case x509.SHA384WithRSA:
 		return "SHA384"
 	case x509.SHA512WithRSA:
+		return "SHA512"
+	case x509.SHA256WithRSAPSS:
+		return "SHA256"
+	case x509.SHA384WithRSAPSS:
+		return "SHA384"
+	case x509.SHA512WithRSAPSS:
 		return "SHA512"
 	case x509.DSAWithSHA1:
 		return "SHA1"
